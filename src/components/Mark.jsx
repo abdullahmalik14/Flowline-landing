@@ -1,19 +1,16 @@
-export function Mark({ size = 28, className = "" }) {
+export function Chevrons({ className = "" }) {
   return (
-    <span className={`mark ${className}`} style={{ width: size, height: size }} aria-hidden="true">
-      <svg viewBox="0 0 24 24">
-        <path d="M6.2 6.2 12 12l-5.8 5.8" />
-        <path d="M11.4 6.2 17.2 12l-5.8 5.8" />
-      </svg>
-    </span>
+    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M5.5 5.5 11.5 12l-6 6.5" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" opacity="0.55" />
+      <path d="M11.5 5.5 17.5 12l-6 6.5" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
 
-export function Wordmark({ className = "" }) {
+export default function Mark({ size = 22 }) {
   return (
-    <span className={`wordmark ${className}`}>
-      <Mark />
-      <span>Flowline</span>
+    <span className="mark" style={{ width: size, height: size }}>
+      <Chevrons />
     </span>
   );
 }

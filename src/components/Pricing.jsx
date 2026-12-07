@@ -1,144 +1,86 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import { SectionHead } from "./Features.jsx";
+import { Fade } from "../anim.jsx";
+import { scrollToId } from "../scroll.js";
 
-const TIERS = [
-  {
-    id: "starter",
-    name: "Starter",
-    price: 29,
-    runs: 3000,
-    cta: "Start free",
-    features: ["3,000 runs a month", "10 workflows", "7 days of run history", "email support"],
-  },
-  {
-    id: "team",
-    name: "Team",
-    price: 89,
-    runs: 30000,
-    popular: true,
-    cta: "Start free",
-    features: [
-      "30,000 runs a month",
-      "unlimited workflows",
-      "90 days of run history",
-      "Slack approvals and code steps",
-    ],
-  },
-  {
-    id: "scale",
-    name: "Scale",
-    price: 290,
-    runs: 300000,
-    cta: "Talk to us",
-    talk: true,
-    features: [
-      "300,000 runs a month",
-      "single sign on and audit log",
-      "1 year of run history",
-      "named engineer, 4 hour response",
-    ],
-  },
+const PLANS = [
+  { name: "Starter", price: 29, runs: 3000, feats: ["3,000 runs a month", "10 workflows", "7 days of run history", "email support"], cta: "Start free" },
+  { name: "Team", price: 89, runs: 30000, feats: ["30,000 runs a month", "unlimited workflows", "90 days of run history", "Slack approvals and code steps"], cta: "Start free", pick: true },
+  { name: "Scale", price: 290, runs: 300000, feats: ["300,000 runs a month", "single sign on and audit log", "1 year of run history", "named engineer, 4 hour response"], cta: "Talk to us" },
 ];
 
-const MIN = Math.log(3000);
-const MAX = Math.log(300000);
-
-function runsFromSlider(value) {
-  const t = Number(value) / 1000;
-  const raw = Math.exp(MIN + t * (MAX - MIN));
-  return Math.round(raw / 1000) * 1000;
-}
-
-function sliderFromRuns(runs) {
-  return Math.round(((Math.log(runs) - MIN) / (MAX - MIN)) * 1000);
-}
-
-export default function Pricing({ onStart, onTalk }) {
-  const [runs, setRuns] = useState(30000);
-  const tier = useMemo(() => {
-    if (runs >= 100000) return TIERS[2];
-    if (runs >= 10000) return TIERS[1];
-    return TIERS[0];
-  }, [runs]);
-
+function Check() {
   return (
-    <section className="band" id="pricing">
-      <div className="split head-split reveal">
-        <div>
-          <p className="badge">
-            <i />
-            pricing
-          </p>
-          <h2>
-            You pay for runs, not <em className="strike">for seats.</em>
-          </h2>
-        </div>
-        <p className="aside">
-          Invite the whole team, add vendors, give everybody an account. No permission acrobatics
-          to save $20.
-        </p>
-      </div>
+    <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M2.5 6.5 5 9l4.5-6" />
+    </svg>
+  );
+}
 
-      <div className="estimate reveal">
-        <div className="glass estimate-main">
-          <p>How many runs do you expect a month?</p>
-          <input
-            type="range"
-            min="0"
-            max="1000"
-            value={sliderFromRuns(runs)}
-            aria-label="Expected runs per month"
-            style={{ "--p": `${sliderFromRuns(runs) / 10}%` }}
-            onChange={(e) => setRuns(runsFromSlider(e.target.value))}
-          />
-          <div className="estimate-scale">
-            <span>3,000</span>
-            <span>30,000</span>
-            <span>300,000</span>
+export default function Pricing() {
+  const [v, setV] = useState(50); // 0..100 on a log scale from 3k to 300k
+  const runs = Math.round(3000 * Math.pow(100, v / 100) / 1000) * 1000;
+  const plan = runs <= 3000 ? PLANS[0] : runs <= 30000 ? PLANS[1] : PLANS[2];
+  const go = (e) => {
+    e.preventDefault();
+    scrollToId("#start");
+  };
+  return (
+    <section className="pricing" id="pricing">
+      <SectionHead
+        badge="pricing"
+        title={["You pay for runs, not ", <em key="s">for seats</em>, "."]}
+        side="Invite the whole company on any plan. Nobody should ask permission to automate their own job."
+      />
+      <div className="wrap">
+        <Fade className="card estimate">
+          <div className="est-l">
+            <span className="mono cap">estimate</span>
+            <h3>How many runs do you expect a month?</h3>
+            <div className="slider" style={{ "--v": `${v}%` }}>
+              <input type="range" min="0" max="100" step="1" value={v} onChange={(e) => setV(+e.target.value)} aria-label="Runs per month" />
+              <span className="sl-fill" />
+              <span className="sl-knob" />
+            </div>
+            <div className="sl-ticks mono">
+              <span className={v < 25 ? "on" : ""}>3,000</span>
+              <span className={v >= 25 && v < 75 ? "on" : ""}>30,000</span>
+              <span className={v >= 75 ? "on" : ""}>300,000</span>
+            </div>
           </div>
-        </div>
-        <aside className={`glass estimate-plan ${tier.popular ? "featured" : ""}`}>
-          <p>{tier.name}</p>
-          <strong>${tier.price}</strong>
-          <span>a month</span>
-          <em>{tier.runs.toLocaleString("en-US")} runs included</em>
-          <button
-            className="btn btn-lime"
-            type="button"
-            onClick={() => (tier.talk ? onTalk(tier.name) : onStart(tier.name))}
-          >
-            {tier.cta}
-          </button>
-        </aside>
-      </div>
-
-      <div className="tiers">
-        {TIERS.map((item) => {
-          const active = item.id === tier.id;
-          return (
-            <article key={item.id} className={`glass tier ${active ? "featured" : ""} ${item.popular ? "popular" : ""}`}>
-              <header>
-                <h3>{item.name}</h3>
-                {item.popular && <span className="picked">most picked</span>}
-              </header>
-              <p className="price">
-                <strong>${item.price}</strong>
-                <span>a month</span>
-              </p>
+          <div className="est-r">
+            <span className="mono cap">your plan</span>
+            <b className="est-plan">{plan.name}</b>
+            <p className="est-price">
+              <span>${plan.price}</span>
+              <em className="mono">a month</em>
+            </p>
+            <span className="mono cap est-inc">{runs.toLocaleString("en-US")} runs included</span>
+            <a href="#start" className="btn btn-lime btn-block glow" onClick={go}>Start free</a>
+          </div>
+        </Fade>
+        <div className="plans">
+          {PLANS.map((p, i) => (
+            <Fade key={p.name} className={`card plan ${p.pick ? "pick" : ""} ${plan.name === p.name ? "current" : ""}`} delay={0.08 * i}>
+              <div className="plan-top">
+                <span className="plan-name">{p.name}</span>
+                {p.pick && <span className="mono pick-chip">most picked</span>}
+              </div>
+              <span className="plan-price">${p.price}</span>
+              <span className="mono cap">a month</span>
               <ul>
-                {item.features.map((feature) => (
-                  <li key={feature}>{feature}</li>
+                {p.feats.map((f) => (
+                  <li key={f}>
+                    <Check /> {f}
+                  </li>
                 ))}
               </ul>
-              <button
-                className={`btn ${item.popular ? "btn-lime" : "btn-ghost"}`}
-                type="button"
-                onClick={() => (item.talk ? onTalk(item.name) : onStart(item.name))}
-              >
-                {item.cta}
-              </button>
-            </article>
-          );
-        })}
+              <a href="#start" className={`btn btn-block ${p.pick ? "btn-lime" : "btn-dark"}`} onClick={go}>
+                {p.cta}
+              </a>
+            </Fade>
+          ))}
+        </div>
       </div>
     </section>
   );

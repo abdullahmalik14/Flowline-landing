@@ -1,148 +1,85 @@
-import { useLayoutEffect, useRef } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { Mark } from "./Mark.jsx";
+import { SectionHead } from "./Features.jsx";
+import { Fade, Type, Count, useEnter } from "../anim.jsx";
+import { Chevrons } from "./Mark.jsx";
 
-gsap.registerPlugin(ScrollTrigger);
+function Runtime() {
+  const [ref, on] = useEnter("top 80%");
+  return (
+    <div ref={ref} className={`rt-stage ${on ? "in" : ""}`}>
+      <svg className="rt-lines" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M70 120 H330" className="rt-solid" />
+        <path d="M120 60 C150 70, 170 100, 200 120" className="rt-dash" />
+        <path d="M280 60 C250 70, 230 100, 200 120" className="rt-dash" />
+        <circle r="2.6" className="rt-pulse"><animateMotion dur="2.4s" repeatCount="indefinite" path="M70 120 H330" /></circle>
+        <circle r="2.6" className="rt-pulse"><animateMotion dur="3.1s" repeatCount="indefinite" path="M280 60 C250 70, 230 100, 200 120" /></circle>
+        <circle r="2.6" className="rt-pulse"><animateMotion dur="2.8s" begin="0.8s" repeatCount="indefinite" path="M120 60 C150 70, 170 100, 200 120" /></circle>
+      </svg>
+      <div className="rt-node" style={{ left: "29%", top: "26%" }}><span className="mono">ST</span><em className="mono">stripe</em></div>
+      <div className="rt-node" style={{ left: "71%", top: "26%" }}><span className="mono">PG</span><em className="mono">postgres</em></div>
+      <div className="rt-node" style={{ left: "16%", top: "60%" }}><span className="mono">SL</span><em className="mono">slack</em></div>
+      <div className="rt-node" style={{ left: "84%", top: "60%" }}><span className="mono">HS</span><em className="mono">hubspot</em></div>
+      <div className="rt-glow" />
+      <div className="hub-slot">
+        <span className="hub"><Chevrons /></span>
+      </div>
+    </div>
+  );
+}
 
-const REGIONS = [
-  { id: "eu-central-1", place: "Frankfurt", pct: 46 },
-  { id: "us-east-1", place: "Virginia", pct: 38 },
-  { id: "ap-southeast-2", place: "Sydney", pct: 16 },
-];
+function Regions() {
+  const [ref, on] = useEnter("top 80%");
+  const rows = [
+    ["eu-central-1", "Frankfurt", 46, true],
+    ["us-east-1", "Virginia", 38],
+    ["ap-southeast-2", "Sydney", 16],
+  ];
+  return (
+    <div ref={ref} className={`regions ${on ? "in" : ""}`}>
+      {rows.map(([code, city, pct, hot], i) => (
+        <div className="rg-row" key={code} style={{ "--d": `${0.2 + i * 0.25}s`, "--w": `${pct}%` }}>
+          <div>
+            <span className="mono rg-code">{code}</span>
+            <span className="rg-city">{city}</span>
+          </div>
+          <span className={`rg-track ${hot ? "hot" : ""}`}>
+            <i />
+          </span>
+          <span className="mono rg-pct">{on ? <Count to={pct} duration={1.2} delay={0.2 + i * 0.25} /> : 0}%</span>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function Reliability() {
-  const root = useRef(null);
-  const wipe = useRef(null);
-  const word = useRef(null);
-  const content = useRef(null);
-
-  useLayoutEffect(() => {
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const section = root.current;
-    const wipeEl = wipe.current;
-    const wordEl = word.current;
-    const contentEl = content.current;
-
-    if (reduced) {
-      gsap.set(wipeEl, { autoAlpha: 0 });
-      gsap.set(contentEl, { autoAlpha: 1, y: 0 });
-      return undefined;
-    }
-
-    const mm = gsap.matchMedia();
-    mm.add("(min-width: 900px)", () => {
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: section,
-          start: "top top",
-          end: "+=230%",
-          pin: true,
-          scrub: 0.7,
-          anticipatePin: 1,
-          invalidateOnRefresh: true,
-        },
-      });
-      tl.set(contentEl, { autoAlpha: 0, y: 36 });
-      tl.fromTo(wipeEl, { scale: 0.11, y: 80 }, { scale: 2.15, y: 0, ease: "none", duration: 1 });
-      tl.fromTo(wordEl, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.12, ease: "none" }, 0.72);
-      tl.to(wordEl, { autoAlpha: 0, duration: 0.1, ease: "none" }, 0.98);
-      tl.to(wipeEl, { scale: 0.055, y: -240, autoAlpha: 0, ease: "none", duration: 0.55 }, 1.05);
-      tl.to(contentEl, { autoAlpha: 1, y: 0, ease: "none", duration: 0.4 }, 1.42);
-      return () => tl.kill();
-    });
-
-    mm.add("(max-width: 899px)", () => {
-      gsap.set(contentEl, { autoAlpha: 1, y: 0 });
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: section,
-          start: "top 75%",
-          end: "top 15%",
-          scrub: 0.6,
-        },
-      });
-      tl.fromTo(wipeEl, { scale: 0.18, autoAlpha: 1 }, { scale: 6, autoAlpha: 0, ease: "none" });
-      tl.fromTo(wordEl, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.2, ease: "none" }, 0.15);
-      tl.to(wordEl, { autoAlpha: 0, duration: 0.2, ease: "none" }, 0.45);
-      return () => tl.kill();
-    });
-
-    return () => mm.revert();
-  }, []);
-
   return (
-    <section className="reliability" ref={root} id="reliability">
-      <div className="reliability-stage">
-        <div className="wipe" ref={wipe} aria-hidden="true">
-          <div className="wipe-inner" ref={word}>
-            <Mark size={72} className="mark-dark" />
-            <strong>Reliability</strong>
+    <section className="reliability">
+      <SectionHead
+        badge="reliability"
+        title={[<em key="b">Boring</em>, " in the ways that matter."]}
+        side="Credentials, retries, rate limits, residency. The parts nobody shows off, and the parts that decide the year."
+      />
+      <div className="wrap rel-grid">
+        <Fade className="card rel-card">
+          <h3 className="rel-title">One runtime, every app</h3>
+          <p className="rel-text">Flowline holds the credentials, retries and rate limits, so a step behaves the same on Stripe or on the API you wrote last week.</p>
+          <Type className="mono cap" text="one runtime, every connection" />
+          <Runtime />
+          <Type className="mono cap" text="credentials, retries, rate limits, replay" delay={0.6} />
+        </Fade>
+        <Fade className="card rel-card" delay={0.12}>
+          <h3 className="rel-title">Runs where your data lives</h3>
+          <p className="rel-text">Pick Frankfurt, Virginia or Sydney. Payloads and logs stay in the region you chose, and the audit trail says so in writing.</p>
+          <Type className="mono cap" text="where runs executed, last 24 hours" />
+          <Regions />
+          <div className="rg-foot">
+            <svg width="10" height="11" viewBox="0 0 10 11" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true">
+              <rect x="1" y="4.5" width="8" height="6" rx="1" />
+              <path d="M3 4.5V3a2 2 0 0 1 4 0v1.5" />
+            </svg>
+            <Type className="mono cap" text="a payload never leaves the lane it started in" delay={0.6} />
           </div>
-        </div>
-
-        <div className="reliability-content" ref={content}>
-          <div className="split head-split">
-            <div>
-              <p className="badge">
-                <i />
-                reliability
-              </p>
-              <h2>
-                <em>Boring</em> in the ways that matter.
-              </h2>
-            </div>
-            <p className="aside">
-              Credentials, retries, rate limits, residency. The parts nobody shows off, and the parts
-              that decide the year.
-            </p>
-          </div>
-
-          <div className="bento">
-            <article className="glass bento-card">
-              <h3>One runtime, every app</h3>
-              <p>
-                Flowline holds the credentials, retries and rate limits, so a step behaves the
-                same on Stripe or on the API you wrote last week.
-              </p>
-              <div className="runtime" aria-hidden="true">
-                <span>SL</span>
-                <span>ST</span>
-                <span className="go">
-                  <Mark size={46} />
-                </span>
-                <span>PG</span>
-                <span>HS</span>
-              </div>
-              <small>credentials, retries, rate limits, replay</small>
-            </article>
-
-            <article className="glass bento-card">
-              <h3>Runs where your data lives</h3>
-              <p>
-                Pick Frankfurt, Virginia or Sydney. Payloads and logs stay in the region you chose,
-                and the audit trail says so in writing.
-              </p>
-              <ul className="regions">
-                {REGIONS.map((region) => (
-                  <li key={region.id}>
-                    <div>
-                      <strong>{region.id}</strong>
-                      <span>{region.place}</span>
-                    </div>
-                    <div className="region-track">
-                      <i style={{ "--w": `${region.pct}%` }} />
-                    </div>
-                    <em>{region.pct}%</em>
-                  </li>
-                ))}
-              </ul>
-              <small>
-                <i className="dot" /> a payload never leaves the zone
-              </small>
-            </article>
-          </div>
-        </div>
+        </Fade>
       </div>
     </section>
   );

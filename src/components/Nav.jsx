@@ -1,90 +1,34 @@
-import { useState } from "react";
-import { Wordmark } from "./Mark.jsx";
+import Mark from "./Mark.jsx";
 import { scrollToId } from "../scroll.js";
 
-const LINKS = [
-  { href: "#product", label: "Product" },
-  { href: "#how", label: "How it works" },
-  { href: "#customers", label: "Customers" },
-  { href: "#pricing", label: "Pricing" },
-];
-
-export default function Nav({ onStart }) {
-  const [open, setOpen] = useState(false);
-
-  const go = (href) => {
-    setOpen(false);
-    scrollToId(href);
+export default function Nav() {
+  const go = (id) => (e) => {
+    e.preventDefault();
+    scrollToId(id);
   };
-
   return (
     <header className="nav">
-      <a
-        className="nav-logo"
-        href="#top"
-        onClick={(e) => {
-          e.preventDefault();
-          go("#top");
-        }}
-      >
-        <Wordmark />
-      </a>
-
-      <nav className="nav-links" aria-label="Primary">
-        {LINKS.map((link) => (
-          <a
-            key={link.href}
-            href={link.href}
-            onClick={(e) => {
-              e.preventDefault();
-              go(link.href);
-            }}
-          >
-            {link.label}
-          </a>
-        ))}
-      </nav>
-
-      <div className="nav-right">
-        <span className="status-pill">
-          <i />
-          all systems normal
-        </span>
-        <button className="btn btn-lime" type="button" onClick={onStart}>
-          Start free
-        </button>
-        <button
-          className="nav-burger"
-          type="button"
-          aria-label={open ? "Close menu" : "Open menu"}
-          aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
-        >
-          <span />
-          <span />
-        </button>
-      </div>
-
-      {open && (
-        <div className="nav-sheet">
-          {LINKS.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              onClick={(e) => {
-                e.preventDefault();
-                go(link.href);
-              }}
-            >
-              {link.label}
-            </a>
-          ))}
-          <span className="status-pill">
-            <i />
+      <div className="nav-in">
+        <a href="#top" className="brand" onClick={go("#top")}>
+          <Mark size={22} />
+          <span>Flowline</span>
+        </a>
+        <nav className="nav-links" aria-label="Main">
+          <a href="#product" onClick={go("#product")}>Product</a>
+          <a href="#how" onClick={go("#how")}>How it works</a>
+          <a href="#customers" onClick={go("#customers")}>Customers</a>
+          <a href="#pricing" onClick={go("#pricing")}>Pricing</a>
+        </nav>
+        <div className="nav-right">
+          <span className="status-pill mono">
+            <i className="live-dot" />
             all systems normal
           </span>
+          <a href="#start" className="btn btn-lime btn-sm" onClick={go("#start")}>
+            Start free
+          </a>
         </div>
-      )}
+      </div>
     </header>
   );
 }

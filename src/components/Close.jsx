@@ -1,156 +1,97 @@
-import { Wordmark, Mark } from "./Mark.jsx";
-import { scrollToId } from "../scroll.js";
-
-const COLUMNS = [
-  {
-    title: "product",
-    links: [
-      ["Canvas", "#how"],
-      ["Apps", "#product"],
-      ["Run history", "#record"],
-      ["Pricing", "#pricing"],
-    ],
-  },
-  {
-    title: "learn",
-    links: [
-      ["Docs", "#how"],
-      ["Templates", "#product"],
-      ["Changelog", "#record"],
-      ["Status", "#top"],
-    ],
-  },
-  {
-    title: "company",
-    links: [
-      ["About", "#contact"],
-      ["Careers", "#contact"],
-      ["Security", "#reliability"],
-      ["Contact", "#contact"],
-    ],
-  },
-  {
-    title: "legal",
-    links: [
-      ["Privacy", "#contact"],
-      ["Terms", "#contact"],
-      ["Cookies", "#contact"],
-    ],
-  },
-];
+import { useState } from "react";
+import Mark, { Chevrons } from "./Mark.jsx";
+import { Fade, Words } from "../anim.jsx";
 
 export function FinalCta() {
+  const [email, setEmail] = useState("");
+  const [sent, setSent] = useState(false);
   const submit = (e) => {
     e.preventDefault();
-    const email = new FormData(e.currentTarget).get("email");
-    const body = encodeURIComponent(`Work email: ${email}\n\nThe task I hate most:`);
-    window.location.href = `mailto:info@flowline.com?subject=${encodeURIComponent("The task I hate most")}&body=${body}`;
+    if (!/^\S+@\S+\.\S+$/.test(email)) return;
+    setSent(true);
   };
-
   return (
-    <section className="band close-band" id="contact">
-      <div className="close-grid reveal">
-        <article className="glass close-brand">
-          <Wordmark />
-          <Mark size={120} className="ghost-mark" />
-          <p>
-            Automation for the work that lives
-            <br />
-            between your tools.
-          </p>
-          <footer>
-            <span>stay in touch</span>
-            <span className="socials">
-              <a href="mailto:info@flowline.com" aria-label="Email">in</a>
-              <a href="https://flowline.com" aria-label="Flowline site">x</a>
-              <a href="mailto:info@flowline.com" aria-label="GitHub note">gh</a>
-              <a href="mailto:info@flowline.com" aria-label="Discord note">dc</a>
-            </span>
-          </footer>
-        </article>
-
-        <article className="close-lime">
-          <p>what now</p>
-          <h2>
-            Pick the task you <em>hate</em> most.
-          </h2>
-          <p className="close-copy">
-            Bring one job nobody enjoys doing by hand. If Flowline cannot run it by the end of
-            the trial, we will tell you so.
-          </p>
-          <form onSubmit={submit}>
-            <label className="sr" htmlFor="work-email">
-              Work email
-            </label>
-            <input id="work-email" name="email" type="email" required placeholder="Work email" />
-            <button className="btn btn-dark" type="submit">
-              Start free
-            </button>
+    <section className="final" id="start">
+      <div className="wrap final-grid">
+        <Fade className="card brand-card">
+          <div className="bc-brand">
+            <Mark size={22} />
+            <span>Flowline</span>
+          </div>
+          <Chevrons className="bc-chev" />
+          <p className="bc-line">Automation for the work that lives between your tools.</p>
+          <div className="bc-foot">
+            <span className="mono">stay in touch</span>
+            <div className="socials">
+              {["in", "x", "gh", "dc"].map((s) => (
+                <a key={s} href="#start" className="mono" aria-label={s}>
+                  {s}
+                </a>
+              ))}
+            </div>
+          </div>
+        </Fade>
+        <Fade className="cta-card" delay={0.1}>
+          <span className="mono">what now</span>
+          <Words as="h2" className="cta-title" step={0.06}>
+            {["Pick the task you ", <em key="h">hate</em>, " most."]}
+          </Words>
+          <p>Bring one job nobody enjoys doing by hand. If Flowline cannot run it by the end of the trial, we will tell you so.</p>
+          <form className="cta-form" onSubmit={submit}>
+            {sent ? (
+              <span className="cta-done">You are in. Check your inbox for the next step.</span>
+            ) : (
+              <>
+                <input type="email" required placeholder="Work email" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Work email" />
+                <button type="submit">Start free</button>
+              </>
+            )}
           </form>
-        </article>
+        </Fade>
       </div>
     </section>
   );
 }
 
 export function Footer() {
-  const go = (href, event) => {
-    event.preventDefault();
-    scrollToId(href);
-  };
-
+  const cols = [
+    ["product", ["Canvas", "Apps", "Run history", "Pricing"]],
+    ["learn", ["Docs", "Templates", "Changelog", "Status"]],
+    ["company", ["About", "Careers", "Security", "Contact"]],
+    ["legal", ["Privacy", "Terms", "Cookies"]],
+  ];
   return (
     <footer className="footer">
-      <ul className="trust">
-        <li>
-          <i /> all systems normal
-        </li>
-        <li>
-          <i /> 99% pass on the first attempt
-        </li>
-        <li>
-          <i /> three regions, no cross border hops
-        </li>
-      </ul>
-
-      <div className="footer-grid">
-        <div className="footer-brand">
-          <span className="wordmark footer-name">
-            <Mark />
-            <span>Flowline</span>
-          </span>
-          <p>
-            Independent, profitable, and boring on purpose
-            <br />
-            since 2024.
-          </p>
-          <p className="meta">SOC 2 Type II / audit log / data residency</p>
-          <p className="meta">
-            <a href="https://flowline.com">flowline.com</a>
-            <span> · </span>
-            <a href="mailto:info@flowline.com">info@flowline.com</a>
-          </p>
+      <div className="wrap">
+        <div className="ft-status mono">
+          <span><i className="dot-l" /> all systems normal</span>
+          <span><i className="dot-l" /> 99% pass on the first attempt</span>
+          <span><i className="dot-l" /> three regions, no cross border hops</span>
         </div>
-
-        {COLUMNS.map((col) => (
-          <div key={col.title}>
-            <p>{col.title}</p>
-            <ul>
-              {col.links.map(([label, href]) => (
-                <li key={label}>
-                  <a href={href} onClick={(e) => go(href, e)}>
-                    {label}
-                  </a>
-                </li>
-              ))}
-            </ul>
+        <div className="ft-main">
+          <div className="ft-brand">
+            <div className="bc-brand">
+              <Mark size={20} />
+              <span>Flowline Labs</span>
+            </div>
+            <p>Independent, profitable, and boring on purpose since 2024.</p>
+            <span className="mono cap">SOC 2 Type II / audit log / data residency</span>
           </div>
-        ))}
-      </div>
-
-      <div className="footer-bottom">
-        <span>2026, all rights reserved</span>
-        <span>built in Lisbon and Kraków</span>
+          <div className="ft-cols">
+            {cols.map(([h, items]) => (
+              <div key={h}>
+                <span className="mono cap">{h}</span>
+                {items.map((it) => (
+                  <a key={it} href="#top">{it}</a>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="ft-bottom mono">
+          <span>2026, all rights reserved</span>
+          <span>built in Lisbon and Kraków</span>
+        </div>
       </div>
     </footer>
   );

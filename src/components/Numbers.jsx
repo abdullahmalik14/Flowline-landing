@@ -1,139 +1,91 @@
-import { useEffect, useRef, useState } from "react";
+import { SectionHead } from "./Features.jsx";
+import { Fade, Count, useEnter } from "../anim.jsx";
 
-const QUOTES = [
-  {
-    key: "volume",
-    label: "volume",
-    value: 62400,
-    format: (n) => n.toLocaleString("en-US"),
-    caption: "runs handled on an average weekday",
-    quote: "We killed four scripts nobody wanted to own and a spreadsheet that had been lying to us.",
-    name: "Marta Silvani",
-    role: "Head of operations, Fielder",
-  },
-  {
-    key: "time",
-    label: "time back",
-    value: 11,
-    format: (n) => String(n),
-    caption: "hours a week given back per person",
-    quote: "Finance stopped asking me for the weekly export. It just lands in the channel now.",
-    name: "Owen Brandt",
-    role: "Data lead, Canso",
-  },
-  {
-    key: "first",
-    label: "first attempt",
-    value: 99,
-    format: (n) => `${n}%`,
-    caption: "of runs finish on the first attempt",
-    quote: "What sold my team was the log. When something breaks we see the exact payload.",
-    name: "Tom Ekelund",
-    role: "CTO, Bright Coast",
-  },
-];
-
-export default function Numbers() {
-  const ref = useRef(null);
-  const [progress, setProgress] = useState(0);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return undefined;
-    let raf = 0;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((e) => e.isIntersecting)) return;
-        if (reduced) {
-          setProgress(1);
-          return;
-        }
-        const start = performance.now();
-        const tick = (now) => {
-          const t = Math.min(1, (now - start) / 1600);
-          const eased = 1 - Math.pow(1 - t, 3);
-          setProgress(eased);
-          if (t < 1) raf = requestAnimationFrame(tick);
-        };
-        raf = requestAnimationFrame(tick);
-        io.disconnect();
-      },
-      { threshold: 0.35 }
-    );
-    io.observe(el);
-    return () => {
-      io.disconnect();
-      cancelAnimationFrame(raf);
-    };
-  }, []);
-
+function Spark() {
+  const [ref, on] = useEnter("top 85%");
+  const pts = [0, 4, 3, 7, 6, 10, 9, 13, 12, 16, 15, 18, 17, 21, 20, 24, 23, 27, 26, 30];
+  const d = pts.map((v, i) => `${i === 0 ? "M" : "L"}${(i / (pts.length - 1)) * 270} ${40 - v * 1.2}`).join(" ");
   return (
-    <section className="band" id="customers" ref={ref}>
-      <div className="split head-split reveal">
-        <div>
-          <p className="badge">
-            <i />
-            case studies
-          </p>
-          <h2>
-            Numbers we did <em>not</em> have to
-            <br />
-            explain away.
-          </h2>
-        </div>
-        <p className="aside">
-          Counted across every account, including the ones that churned. An honest average, not a
-          best case.
-        </p>
-      </div>
-
-      <div className="stat-grid">
-        {QUOTES.map((item) => {
-          const shown = Math.round(item.value * progress);
-          return (
-            <article key={item.key} className="stat">
-              <p className="stat-k">{item.label}</p>
-              <p className="stat-n">{item.format(shown)}</p>
-              <p className="stat-c">{item.caption}</p>
-              <StatViz kind={item.key} progress={progress} />
-              <blockquote>{item.quote}</blockquote>
-              <p className="who">
-                <strong>{item.name}</strong>
-                <span>{item.role}</span>
-              </p>
-            </article>
-          );
-        })}
-      </div>
-    </section>
+    <svg ref={ref} className={`spark ${on ? "in" : ""}`} viewBox="0 -6 274 52" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="spk" x1="0" x2="1">
+          <stop offset="0" stopColor="#bff346" stopOpacity="0.35" />
+          <stop offset="1" stopColor="#bff346" />
+        </linearGradient>
+      </defs>
+      <path d={d} pathLength="1" className="spark-line" />
+      <circle cx="270" cy={40 - 30 * 1.2} r="2.6" className="spark-dot" />
+      <path d="M270 4 V46" className="spark-tick" />
+    </svg>
   );
 }
 
-function StatViz({ kind, progress }) {
-  if (kind === "volume") {
-    return (
-      <svg viewBox="0 0 280 64" className="spark" aria-hidden="true">
-        <path
-          d="M2 48 C 30 46, 40 30, 70 32 S 120 50, 150 36 200 18, 240 22 270 28, 278 20"
-          style={{ strokeDashoffset: 420 - 420 * progress }}
-        />
-      </svg>
-    );
-  }
-  if (kind === "time") {
-    const count = Math.round(11 * progress);
-    return (
-      <div className="hour-bars" aria-hidden="true">
-        {Array.from({ length: 11 }, (_, i) => (
-          <i key={i} className={i < count ? "on" : ""} style={{ height: `${18 + ((i * 17) % 22)}px` }} />
+function Meter() {
+  const [ref, on] = useEnter("top 85%");
+  return (
+    <div ref={ref} className={`meter ${on ? "in" : ""}`}>
+      {Array.from({ length: 14 }).map((_, i) => (
+        <i key={i} className={i < 11 ? "lit" : ""} style={{ "--d": `${0.15 + i * 0.07}s`, "--k": i / 11 }} />
+      ))}
+    </div>
+  );
+}
+
+function Bar() {
+  const [ref, on] = useEnter("top 85%");
+  return (
+    <div ref={ref} className={`pbar ${on ? "in" : ""}`}>
+      <i />
+    </div>
+  );
+}
+
+export default function Numbers() {
+  const quotes = [
+    ["We killed four scripts nobody wanted to own and a spreadsheet that had been lying to us.", "Marta Silvani", "head of operations, Fielder"],
+    ["Finance stopped asking me for the weekly export. It just lands in the channel now.", "Owen Brandt", "data lead, Cassette"],
+    ["What sold my team was the log. When something breaks we see the exact payload.", "Tom Ekelund", "cto, Bright Coast"],
+  ];
+  return (
+    <section className="numbers">
+      <SectionHead
+        badge="case studies"
+        title={["Numbers we did ", <em key="n">not</em>, " have to explain away."]}
+        side="Counted across every account, including the ones that churned. An honest average, not a best case."
+      />
+      <div className="wrap"><hr className="rule" /></div>
+      <div className="wrap num-grid">
+        <Fade className="num">
+          <span className="mono cap">volume</span>
+          <span className="num-big"><Count to={62000} duration={2.2} /></span>
+          <span className="mono cap">runs handled on an average weekday</span>
+          <Spark />
+          <Fade as="span" className="mono pill" delay={1.6}>up 18% since March</Fade>
+        </Fade>
+        <Fade className="num" delay={0.1}>
+          <span className="mono cap">time back</span>
+          <span className="num-big"><Count to={11} duration={2.2} /></span>
+          <span className="mono cap">hours a week given back per person</span>
+          <Meter />
+          <Fade as="span" className="mono pill" delay={1.8}>measured across 1,400 teams</Fade>
+        </Fade>
+        <Fade className="num" delay={0.2}>
+          <span className="mono cap">first attempt</span>
+          <span className="num-big"><Count to={98} duration={2.2} suffix="%" /></span>
+          <span className="mono cap">of runs finish on the first attempt</span>
+          <Bar />
+        </Fade>
+      </div>
+      <div className="wrap quote-grid">
+        {quotes.map(([q, n, r], i) => (
+          <Fade className="quote" key={n} delay={0.1 * i}>
+            <i className="q-dash" />
+            <p>{q}</p>
+            <b>{n}</b>
+            <span className="mono cap">{r}</span>
+          </Fade>
         ))}
       </div>
-    );
-  }
-  return (
-    <div className="attempt" aria-hidden="true">
-      <i style={{ width: `${progress * 99}%` }} />
-    </div>
+    </section>
   );
 }
