@@ -50,20 +50,22 @@ function FlowCard() {
   useEffect(() => {
     const el = wrap.current;
     if (!el || window.matchMedia("(hover: none)").matches) return;
-    let tx = 0, ty = 0, cx = 0, cy = 0, raf;
+    let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0;
+    const tick = () => {
+      cx += (tx - cx) * 0.08;
+      cy += (ty - cy) * 0.08;
+      el.style.setProperty("--rx", `${3 - cy * 3}deg`);
+      el.style.setProperty("--ry", `${-13 + cx * 5}deg`);
+      // stop the loop as soon as the tilt has settled (no style work while idle)
+      if (Math.abs(tx - cx) > 0.002 || Math.abs(ty - cy) > 0.002) raf = requestAnimationFrame(tick);
+      else raf = 0;
+    };
     const move = (e) => {
       tx = (e.clientX / window.innerWidth - 0.5) * 2;
       ty = (e.clientY / window.innerHeight - 0.5) * 2;
+      if (!raf) raf = requestAnimationFrame(tick);
     };
-    const tick = () => {
-      cx += (tx - cx) * 0.06;
-      cy += (ty - cy) * 0.06;
-      el.style.setProperty("--rx", `${3 - cy * 3}deg`);
-      el.style.setProperty("--ry", `${-13 + cx * 5}deg`);
-      raf = requestAnimationFrame(tick);
-    };
-    window.addEventListener("pointermove", move);
-    raf = requestAnimationFrame(tick);
+    window.addEventListener("pointermove", move, { passive: true });
     return () => {
       window.removeEventListener("pointermove", move);
       cancelAnimationFrame(raf);

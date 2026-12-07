@@ -4,6 +4,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { startFiber } from "./fiber.js";
 import { setLenis } from "./scroll.js";
+import Cursor from "./components/Cursor.jsx";
 import Nav from "./components/Nav.jsx";
 import Hero, { Integrations } from "./components/Hero.jsx";
 import Features from "./components/Features.jsx";
@@ -21,24 +22,39 @@ export default function App() {
 
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const lenis = new Lenis({ lerp: reduced ? 1 : 0.085, smoothWheel: !reduced, wheelMultiplier: 0.9 });
+    // phones: url bar show/hide must not trigger full re-measures
+    ScrollTrigger.config({ ignoreMobileResize: true });
+    const lenis = new Lenis({ lerp: reduced ? 1 : 0.1, smoothWheel: !reduced, wheelMultiplier: 0.95 });
     setLenis(lenis);
     window.__lenis = lenis;
     lenis.on("scroll", ScrollTrigger.update);
-    const tick = (t) => lenis.raf(t * 1000);
+
+    const fiber = startFiber(canvas.current, { getScroll: () => lenis.animatedScroll });
+    // ONE animation loop for everything: lenis -> gsap/scrolltrigger -> fibers
+    const tick = (t, dtMs) => {
+      lenis.raf(t * 1000);
+      fiber.render(performance.now());
+    };
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
 
-    const stop = startFiber(canvas.current, { getScroll: () => window.scrollY });
     const onRefresh = () => window.dispatchEvent(new Event("fiber-rebuild"));
     ScrollTrigger.addEventListener("refresh", onRefresh);
     const t = setTimeout(() => ScrollTrigger.refresh(), 400);
     document.fonts && document.fonts.ready.then(() => ScrollTrigger.refresh());
 
+    // sections that are off screen pause their looping css animations
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => e.target.toggleAttribute("data-off", !e.isIntersecting)),
+      { rootMargin: "120px 0px" }
+    );
+    document.querySelectorAll("main section, .footer").forEach((el) => io.observe(el));
+
     return () => {
       clearTimeout(t);
+      io.disconnect();
       ScrollTrigger.removeEventListener("refresh", onRefresh);
-      stop();
+      fiber.stop();
       gsap.ticker.remove(tick);
       lenis.destroy();
       setLenis(null);
@@ -49,6 +65,7 @@ export default function App() {
     <>
       <canvas ref={canvas} className="fiber" aria-hidden="true" />
       <div className="grain" aria-hidden="true" />
+      <Cursor />
       <Nav />
       <main>
         <Hero />

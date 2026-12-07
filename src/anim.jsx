@@ -1,8 +1,44 @@
 import { useEffect, useRef, useState } from "react";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 export const reducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// One shared IntersectionObserver per "start" line instead of one ScrollTrigger
+// per element: far cheaper to keep alive and nothing to re-measure on refresh.
+const observers = new Map();
+function observe(el, start, cb) {
+  const m = /(\d+(?:\.\d+)?)%/.exec(start || "");
+  const pct = m ? parseFloat(m[1]) : 85;
+  const margin = `0px 0px -${Math.max(0, 100 - pct)}% 0px`;
+  let o = observers.get(margin);
+  if (!o) {
+    const cbs = new WeakMap();
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          // intersecting, or already scrolled past (fast scroll / jump)
+          if (e.isIntersecting || e.boundingClientRect.bottom < 0) {
+            const f = cbs.get(e.target);
+            if (f) {
+              cbs.delete(e.target);
+              io.unobserve(e.target);
+              f();
+            }
+          }
+        });
+      },
+      { rootMargin: margin }
+    );
+    o = { io, cbs };
+    observers.set(margin, o);
+  }
+  o.cbs.set(el, cb);
+  o.io.observe(el);
+  return () => {
+    o.cbs.delete(el);
+    o.io.unobserve(el);
+  };
+}
 
 // fires once when the element scrolls into view
 export function useEnter(start = "top 85%") {
@@ -14,8 +50,7 @@ export function useEnter(start = "top 85%") {
       setOn(true);
       return;
     }
-    const st = ScrollTrigger.create({ trigger: ref.current, start, once: true, onEnter: () => setOn(true) });
-    return () => st.kill();
+    return observe(ref.current, start, () => setOn(true));
   }, [start]);
   return [ref, on];
 }

@@ -35,7 +35,7 @@ export default function Panel() {
         defaults: { ease: "none" },
         scrollTrigger: reduced
           ? undefined
-          : { trigger: sec.current, start: "top top", end: "bottom bottom", scrub: 0.6, invalidateOnRefresh: true },
+          : { trigger: sec.current, start: "top top", end: "bottom bottom", scrub: 0.25, invalidateOnRefresh: true },
       });
       tl.to(el, {
         width: () => window.innerWidth + 24,
@@ -61,33 +61,51 @@ export default function Panel() {
       if (reduced) tl.progress(1);
     }, sec);
 
-    // flight of the folded tile into the hub of the reliability section
+    // flight of the folded tile into the hub of the reliability section.
+    // The start / end scroll positions are measured once per layout (not every
+    // frame), and the loop does nothing while the tile is resting.
     const flyEl = fly.current;
-    const update = () => {
+    let s0 = 0;
+    let s1 = 1;
+    let state = ""; // "idle" | "fly" | "landed"
+    const measure = () => {
       const hub = document.querySelector(".hub-slot");
       if (!hub || !sec.current) return;
-      const secR = sec.current.getBoundingClientRect();
-      const H = window.innerHeight;
-      const a = el.getBoundingClientRect();
-      const b = hub.getBoundingClientRect();
-      // flight starts when the pin releases, ends when the hub reaches 62% of the screen
       const sy = window.scrollY;
-      const s0 = sy + (secR.bottom - H);
-      const s1 = Math.max(s0 + 50, sy + (b.top + b.height / 2) - H * 0.62);
+      const secR = sec.current.getBoundingClientRect();
+      const b = hub.getBoundingClientRect();
+      const H = window.innerHeight;
+      s0 = sy + (secR.bottom - H);
+      s1 = Math.max(s0 + 50, sy + (b.top + b.height / 2) - H * 0.62);
+    };
+    let n = 0;
+    const update = () => {
+      if (state !== "fly" && ++n % 45 === 0) measure(); // cheap safety net if the layout shifted
+      const hub = document.querySelector(".hub-slot");
+      if (!hub || !sec.current) return;
+      const sy = window.scrollY;
       const p = gsap.utils.clamp(0, 1, (sy - s0) / (s1 - s0));
-      const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
       if (p <= 0) {
+        if (state === "idle") return;
+        state = "idle";
         el.style.visibility = "visible";
         flyEl.style.opacity = 0;
         hub.classList.remove("landed");
         return;
       }
-      el.style.visibility = "hidden";
       if (p >= 1) {
+        if (state === "landed") return;
+        state = "landed";
+        el.style.visibility = "hidden";
         flyEl.style.opacity = 0;
         hub.classList.add("landed");
         return;
       }
+      state = "fly";
+      const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      const a = el.getBoundingClientRect();
+      const b = hub.getBoundingClientRect();
+      el.style.visibility = "hidden";
       hub.classList.remove("landed");
       const x = a.left + (b.left - a.left) * e;
       const y = a.top + (b.top - a.top) * e;
@@ -98,9 +116,16 @@ export default function Panel() {
       flyEl.style.height = `${w}px`;
       flyEl.style.setProperty("--p", e);
     };
+    measure();
+    const onRefresh = () => {
+      measure();
+      state = "";
+    };
+    ScrollTrigger.addEventListener("refresh", onRefresh);
     gsap.ticker.add(update);
     return () => {
       gsap.ticker.remove(update);
+      ScrollTrigger.removeEventListener("refresh", onRefresh);
       ctx.revert();
     };
   }, []);
