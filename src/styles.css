@@ -13,7 +13,7 @@
   --mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 * { box-sizing: border-box; }
-html { background: var(--bg); }
+html { background: var(--bg); overflow-x: clip; }
 html, body { margin: 0; }
 body {
   color: var(--text);
@@ -496,7 +496,13 @@ main, .footer { position: relative; z-index: 2; }
   .hero-ctas { flex-wrap: wrap; margin-top: 26px; }
   .fine { font-size: 11.5px; }
   .flow-pos { position: relative; left: auto; top: auto; margin: 54px 0 0 0; height: 430px; }
-  .flow-stage { transform: scale(0.62); transform-origin: 0 0; width: 780px; }
+  /* scale the 780px stage down so it fits the content width (never above the previous 0.62) */
+  .flow-stage {
+    --fs: min(0.62, calc((100vw - 40px) / 780px));
+    transform: scale(var(--fs)); transform-origin: 0 0; width: 780px;
+    margin-right: calc(780px * (var(--fs) - 1));
+  }
+  .flow-pos { height: calc(535px * min(0.62, (100vw - 40px) / 780px) + 98px); }
   .flow-card { --ry: -9deg; }
   .n-refund { left: -20px; }
   .integrations { padding: 30px 0 110px; }
@@ -532,7 +538,10 @@ main, .footer { position: relative; z-index: 2; }
   .tue-week, .tue-ring, .tue-small { grid-column: span 12; height: auto; min-height: 200px; }
   .heat-cols { gap: 6px; }
   .heat-day { font-size: 10.5px; }
-  .num-grid, .quote-grid { grid-template-columns: 1fr; gap: 44px; }
+  .num-grid, .quote-grid { grid-template-columns: minmax(0, 1fr); gap: 44px; }
+  .num-grid > *, .quote-grid > * { min-width: 0; }
+  .meter { max-width: 100%; }
+  .meter i { flex: 0 1 19px; min-width: 0; }
   .q-dash { margin-top: 0; margin-bottom: 18px; }
   .quote-grid { padding-bottom: 110px; }
   .estimate { grid-template-columns: 1fr; padding: 24px 20px; gap: 26px; }
@@ -540,7 +549,9 @@ main, .footer { position: relative; z-index: 2; }
   .est-r { border-left: 0; border-top: 1px solid var(--line); padding: 22px 0 0; }
   .plans { grid-template-columns: 1fr; }
   .final { padding-top: 220px; }
-  .final-grid { grid-template-columns: 1fr; }
+  .final-grid { grid-template-columns: minmax(0, 1fr); }
+  .final-grid > * { min-width: 0; }
+  .cta-form input { min-width: 0; }
   .cta-card { padding: 28px 22px; }
   .cta-title { font-size: 28px; }
   .cta-form button { padding: 0 16px; }
